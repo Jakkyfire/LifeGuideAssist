@@ -1,0 +1,309 @@
+@import "tailwindcss" source(none);
+@source "../src";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * Resource Bot design system — warm greys, soft ink, and a muted clay accent.
+ * Soulful gradient light, no boxy grid. All colors are oklch tokens.
+ */
+
+@theme inline {
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+  --radius-3xl: calc(var(--radius) + 12px);
+  --font-display: "Space Grotesk", system-ui, sans-serif;
+  --font-sans: "DM Sans", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-ring-offset-background: var(--background);
+  --color-tool: var(--tool);
+  --color-tool-foreground: var(--tool-foreground);
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+}
+
+/* Light — warm paper greys */
+:root {
+  --radius: 0.25rem;
+  --background: oklch(0.965 0.004 70);
+  --foreground: oklch(0.24 0.008 60);
+  --surface: oklch(0.99 0.003 70);
+  --surface-raised: oklch(1 0 0);
+  --card: oklch(0.99 0.003 70);
+  --card-foreground: oklch(0.24 0.008 60);
+  --popover: oklch(0.99 0.003 70);
+  --popover-foreground: oklch(0.24 0.008 60);
+  --primary: oklch(0.42 0.03 40);
+  --primary-foreground: oklch(0.98 0.004 70);
+  --secondary: oklch(0.92 0.006 70);
+  --secondary-foreground: oklch(0.28 0.008 60);
+  --muted: oklch(0.93 0.005 70);
+  --muted-foreground: oklch(0.52 0.008 60);
+  --accent: oklch(0.9 0.02 45);
+  --accent-foreground: oklch(0.28 0.02 45);
+  --tool: oklch(0.72 0.06 55);
+  --tool-foreground: oklch(0.26 0.03 50);
+  --destructive: oklch(0.58 0.16 22);
+  --destructive-foreground: oklch(0.98 0.004 70);
+  --border: oklch(0.88 0.006 70);
+  --input: oklch(0.9 0.006 70);
+  --ring: oklch(0.6 0.04 45);
+  --chart-1: oklch(0.62 0.05 45);
+  --chart-2: oklch(0.66 0.05 120);
+  --chart-3: oklch(0.6 0.05 250);
+  --chart-4: oklch(0.7 0.06 85);
+  --chart-5: oklch(0.55 0.06 20);
+  --sidebar: oklch(0.945 0.005 70);
+  --sidebar-foreground: oklch(0.28 0.008 60);
+  --sidebar-primary: oklch(0.42 0.03 40);
+  --sidebar-primary-foreground: oklch(0.98 0.004 70);
+  --sidebar-accent: oklch(0.91 0.008 70);
+  --sidebar-accent-foreground: oklch(0.26 0.008 60);
+  --sidebar-border: oklch(0.88 0.006 70);
+  --sidebar-ring: oklch(0.6 0.04 45);
+
+  --gradient-soul: linear-gradient(135deg, oklch(0.55 0.04 40), oklch(0.62 0.05 20));
+  --shadow-panel: 0 24px 60px -30px oklch(0.3 0.02 60 / 0.28);
+  --glow-soul: 0 0 0 1px oklch(0.6 0.04 45 / 0.18), 0 0 40px -12px oklch(0.6 0.04 45 / 0.25);
+}
+
+/* Dark — soft black with warm grey haze */
+.dark {
+  color-scheme: dark;
+  --background: oklch(0.16 0.004 60);
+  --foreground: oklch(0.93 0.005 70);
+  --surface: oklch(0.2 0.005 60);
+  --surface-raised: oklch(0.24 0.006 60);
+  --card: oklch(0.2 0.005 60);
+  --card-foreground: oklch(0.93 0.005 70);
+  --popover: oklch(0.2 0.005 60);
+  --popover-foreground: oklch(0.93 0.005 70);
+  --primary: oklch(0.86 0.02 65);
+  --primary-foreground: oklch(0.2 0.008 60);
+  --secondary: oklch(0.26 0.006 60);
+  --secondary-foreground: oklch(0.93 0.005 70);
+  --muted: oklch(0.24 0.005 60);
+  --muted-foreground: oklch(0.68 0.008 70);
+  --accent: oklch(0.3 0.012 50);
+  --accent-foreground: oklch(0.94 0.005 70);
+  --tool: oklch(0.78 0.06 60);
+  --tool-foreground: oklch(0.22 0.03 50);
+  --destructive: oklch(0.62 0.17 22);
+  --destructive-foreground: oklch(0.97 0.004 70);
+  --border: oklch(0.3 0.006 60);
+  --input: oklch(0.29 0.006 60);
+  --ring: oklch(0.72 0.03 60);
+  --chart-1: oklch(0.78 0.06 60);
+  --chart-2: oklch(0.72 0.07 140);
+  --chart-3: oklch(0.7 0.07 250);
+  --chart-4: oklch(0.76 0.07 90);
+  --chart-5: oklch(0.68 0.1 20);
+  --sidebar: oklch(0.18 0.004 60);
+  --sidebar-foreground: oklch(0.9 0.005 70);
+  --sidebar-primary: oklch(0.86 0.02 65);
+  --sidebar-primary-foreground: oklch(0.2 0.008 60);
+  --sidebar-accent: oklch(0.25 0.006 60);
+  --sidebar-accent-foreground: oklch(0.95 0.005 70);
+  --sidebar-border: oklch(0.28 0.006 60);
+  --sidebar-ring: oklch(0.72 0.03 60);
+
+  --gradient-soul: linear-gradient(135deg, oklch(0.9 0.03 70), oklch(0.76 0.05 30));
+  --shadow-panel: 0 30px 80px -40px oklch(0 0 0 / 0.8);
+  --glow-soul: 0 0 0 1px oklch(0.86 0.02 65 / 0.16), 0 0 50px -14px oklch(0.86 0.02 65 / 0.2);
+}
+
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent !important;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--border);
+    border-radius: 9999px;
+  }
+  * {
+    scrollbar-color: var(--border) transparent;
+  }
+
+  /* Transparent Sliders for clean Discord-style UI controls */
+  input[type="range"] {
+    background: transparent !important;
+  -webkit-appearance: none;
+  appearance: none;
+  }
+  input[type="range"]::-webkit-slider-runnable-track {
+    background: transparent !important;
+    border-radius: 9999px;
+    height: 0.5rem;
+  }
+  input[type="range"]::-moz-range-track {
+    background: transparent !important;
+    border-radius: 9999px;
+    height: 0.5rem;
+  }
+
+  body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    letter-spacing: -0.015em;
+  }
+}
+
+/* Soulful ambient light — soft drifting glows, no grid lines. */
+@utility app-backdrop {
+  position: relative;
+  isolation: isolate;
+  background-color: var(--background);
+  background-image:
+    radial-gradient(
+      75rem 55rem at 15% -15%,
+      color-mix(in oklab, var(--primary) 12%, transparent),
+      transparent 68%
+    ),
+    radial-gradient(
+      60rem 45rem at 95% 5%,
+      color-mix(in oklab, var(--tool) 12%, transparent),
+      transparent 66%
+    ),
+    radial-gradient(
+      65rem 50rem at 50% 118%,
+      color-mix(in oklab, var(--foreground) 8%, transparent),
+      transparent 70%
+    );
+  background-attachment: fixed;
+}
+
+/* Slow-breathing aura for hero sections. */
+@utility soul-aura {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    radial-gradient(
+      40rem 30rem at 30% 20%,
+      color-mix(in oklab, var(--primary) 16%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      35rem 28rem at 75% 60%,
+      color-mix(in oklab, var(--tool) 14%, transparent),
+      transparent 70%
+    );
+  filter: blur(20px);
+  animation: soul-drift 18s ease-in-out infinite alternate;
+}
+
+@keyframes soul-drift {
+  from {
+    transform: translate3d(-2%, -1%, 0) scale(1);
+    opacity: 0.85;
+  }
+  to {
+    transform: translate3d(3%, 2%, 0) scale(1.08);
+    opacity: 1;
+  }
+}
+
+@utility glass-panel {
+  background-color: color-mix(in oklab, var(--surface) 72%, transparent);
+  backdrop-filter: blur(16px);
+  border: 1px solid color-mix(in oklab, var(--border) 80%, transparent);
+  box-shadow: var(--shadow-panel);
+}
+
+@utility text-soul {
+  background-image: var(--gradient-soul);
+  background-clip: text;
+  color: transparent;
+}
+
+/* Back-compat alias for the previous accent utility name. */
+@utility text-signal {
+  background-image: var(--gradient-soul);
+  background-clip: text;
+  color: transparent;
+}
+
+@utility scrollbar-slim {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+  &::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  &::-webkit-scrollbar-thumb {
+    background: var(--border);
+    border-radius: 9999px;
+  }
+}
+
+/* Gemini-style word-by-word reveal for streamed answers. */
+@utility type-word {
+  display: inline;
+  animation: word-in 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes word-in {
+  from {
+    opacity: 0;
+    filter: blur(4px);
+    transform: translateY(2px);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: translateY(0);
+  }
+}

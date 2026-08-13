@@ -1,0 +1,840 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Resource Bot — standalone (HTML/CSS/JS)</title>
+    <meta
+      name="description"
+      content="Standalone HTML, CSS and JavaScript build of Resource Bot: 3D map with bus and traffic layers, Bing search previews and UK bin collection lookups."
+    />
+    <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@6.1.0/dist/maplibre-gl.css" />
+    <style>
+      :root {
+        --bg: #0b0b0d;
+        --surface: #16161a;
+        --surface-2: #1e1e24;
+        --border: #2b2b33;
+        --text: #ececf0;
+        --muted: #9a9aa6;
+        --soul: #22b8a6;
+        --radius: 18px;
+      }
+      html[data-theme="light"] {
+        --bg: #f4f2ef;
+        --surface: #ffffff;
+        --surface-2: #efece7;
+        --border: #ded9d2;
+        --text: #1b1a19;
+        --muted: #6d6a66;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family:
+          ui-sans-serif,
+          system-ui,
+          -apple-system,
+          "Segoe UI",
+          sans-serif;
+        color: var(--text);
+        background: var(--bg);
+      }
+      /* soulful aura background, no boxes */
+      body::before {
+        content: "";
+        position: fixed;
+        inset: -20vh -10vw;
+        z-index: -1;
+        background:
+          radial-gradient(40vw 40vw at 18% 12%, rgba(34, 184, 166, 0.22), transparent 70%),
+          radial-gradient(45vw 45vw at 82% 22%, rgba(120, 110, 255, 0.18), transparent 70%),
+          radial-gradient(50vw 50vw at 50% 95%, rgba(255, 140, 90, 0.14), transparent 70%);
+        filter: blur(30px);
+      }
+      .app {
+        display: grid;
+        grid-template-columns: 260px 1fr;
+        height: 100vh;
+      }
+      .sidebar {
+        border-right: 1px solid var(--border);
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        background: color-mix(in oklab, var(--surface) 70%, transparent);
+        backdrop-filter: blur(14px);
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-weight: 650;
+      }
+      .dot {
+        width: 22px;
+        height: 22px;
+        border-radius: 8px;
+        background: var(--soul);
+      }
+      button {
+        font: inherit;
+        color: inherit;
+        cursor: pointer;
+        border: 1px solid var(--border);
+        background: var(--surface-2);
+        border-radius: 999px;
+        padding: 8px 14px;
+      }
+      button.primary {
+        background: var(--soul);
+        border-color: transparent;
+        color: #05201c;
+        font-weight: 600;
+      }
+      .threads {
+        overflow: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        flex: 1;
+      }
+      .thread {
+        text-align: left;
+        border-radius: 12px;
+        padding: 8px 10px;
+        font-size: 13px;
+        background: transparent;
+        border: 1px solid transparent;
+      }
+      .thread.active {
+        background: var(--surface-2);
+        border-color: var(--border);
+      }
+      main {
+        display: grid;
+        grid-template-rows: auto 1fr;
+        min-width: 0;
+      }
+      header.bar {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 12px 16px;
+        border-bottom: 1px solid var(--border);
+      }
+      .split {
+        display: grid;
+        grid-template-columns: 1fr 26rem;
+        min-height: 0;
+        gap: 14px;
+        padding: 14px;
+      }
+      .chat {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+      }
+      .stream {
+        flex: 1;
+        overflow: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        padding: 8px;
+      }
+      .empty {
+        margin: auto;
+        max-width: 620px;
+        text-align: center;
+        display: grid;
+        gap: 22px;
+      }
+      .msg {
+        max-width: 80%;
+        padding: 10px 14px;
+        border-radius: 16px;
+        line-height: 1.55;
+        white-space: pre-wrap;
+      }
+      .msg.user {
+        margin-left: auto;
+        background: var(--soul);
+        color: #05201c;
+      }
+      .msg.bot {
+        background: transparent;
+        padding-left: 4px;
+      }
+      /* gemini-style word reveal */
+      .word {
+        display: inline-block;
+        animation: rise 420ms ease both;
+        filter: blur(6px);
+        opacity: 0;
+      }
+      @keyframes rise {
+        to {
+          filter: blur(0);
+          opacity: 1;
+          transform: none;
+        }
+        from {
+          transform: translateY(6px);
+        }
+      }
+      .composer {
+        display: flex;
+        gap: 8px;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        border-radius: var(--radius);
+        padding: 10px;
+      }
+      .composer textarea {
+        flex: 1;
+        border: 0;
+        outline: 0;
+        resize: none;
+        background: transparent;
+        color: inherit;
+        font: inherit;
+        min-height: 44px;
+      }
+      .panel {
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        background: var(--surface);
+        min-height: 0;
+      }
+      .panel h3 {
+        margin: 0;
+        padding: 12px 14px;
+        font-size: 14px;
+        border-bottom: 1px solid var(--border);
+      }
+      #map {
+        flex: 1;
+        min-height: 240px;
+      }
+      .layers {
+        position: absolute;
+        margin: 10px;
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+        z-index: 5;
+      }
+      .layers button {
+        padding: 5px 10px;
+        font-size: 12px;
+      }
+      .layers button[aria-pressed="true"] {
+        background: var(--soul);
+        color: #05201c;
+        border-color: transparent;
+      }
+      .resources {
+        display: grid;
+        gap: 8px;
+        grid-template-columns: 1fr 1fr;
+        margin-top: 10px;
+      }
+      .resource {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 8px 10px;
+        text-decoration: none;
+        color: inherit;
+        background: var(--surface);
+      }
+      .resource img {
+        width: 22px;
+        height: 22px;
+        border-radius: 6px;
+      }
+      .resource span {
+        font-size: 13px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .bins {
+        padding: 14px;
+        overflow: auto;
+        white-space: pre-wrap;
+        font-family: ui-monospace, monospace;
+        font-size: 13px;
+      }
+      .chips {
+        display: flex;
+        gap: 8px;
+        justify-content: center;
+        flex-wrap: wrap;
+      }
+      @media (max-width: 900px) {
+        .app {
+          grid-template-columns: 1fr;
+        }
+        .sidebar {
+          position: fixed;
+          inset: 0 auto 0 0;
+          width: 260px;
+          transform: translateX(-100%);
+          transition: transform 0.25s;
+          z-index: 40;
+        }
+        .sidebar.open {
+          transform: none;
+        }
+        .split {
+          grid-template-columns: 1fr;
+          grid-template-rows: 1fr auto;
+        }
+        .panel {
+          max-height: 45vh;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <aside class="sidebar" id="sidebar">
+        <div class="brand"><span class="dot"></span> Resource Bot</div>
+        <button class="primary" id="newChat">New conversation</button>
+        <div class="threads" id="threads"></div>
+        <button id="theme">Toggle theme</button>
+      </aside>
+
+      <main>
+        <header class="bar">
+          <button id="menu" aria-label="Menu">☰</button>
+          <strong id="title" style="flex: 1; font-size: 14px">New conversation</strong>
+          <small style="color: var(--muted)">maps · web · collections</small>
+        </header>
+
+        <div class="split">
+          <section class="chat">
+            <div class="stream" id="stream">
+              <div class="empty" id="empty">
+                <h1 style="margin: 0; font-size: 30px">What are we looking into?</h1>
+                <div class="composer" id="topComposerSlot"></div>
+                <p style="color: var(--muted); margin: 0">
+                  I can map places in 3D, open live web pages and check household collection dates —
+                  results open in the panel beside the chat.
+                </p>
+                <div class="chips">
+                  <button data-prompt="map bristol city centre">Map a place</button>
+                  <button data-prompt="bins BS1 5TR">Bin collections</button>
+                  <button data-prompt="search home recycling rules uk">Research a topic</button>
+                </div>
+              </div>
+            </div>
+            <div id="bottomComposerSlot"></div>
+          </section>
+
+          <section class="panel">
+            <h3 id="panelTitle">Preview panel</h3>
+            <div style="position: relative; display: flex; flex: 1; min-height: 0">
+              <div class="layers">
+                <button data-layer="buildings" aria-pressed="true">3D</button>
+                <button data-layer="terrain" aria-pressed="false">Terrain</button>
+                <button data-layer="bus" aria-pressed="false">Buses</button>
+                <button data-layer="traffic" aria-pressed="false">Traffic</button>
+              </div>
+              <div id="map"></div>
+              <div class="bins" id="bins" hidden></div>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+
+    <!-- composer template, moved between top (empty chat) and bottom (active chat) -->
+    <template id="composerTpl">
+      <div class="composer">
+        <textarea
+          id="input"
+          rows="1"
+          placeholder="Ask Resource Bot to map, search or check collections…"
+        ></textarea>
+        <button id="locate" title="Use my location">📍</button>
+        <button class="primary" id="send">Send</button>
+      </div>
+    </template>
+
+    <script src="https://unpkg.com/maplibre-gl@6.1.0/dist/maplibre-gl.js"></script>
+    <script>
+      /* ------------------------------------------------------------------
+       * Plain JavaScript build. Commands understood:
+       *   map <place>        -> tilted 3D map (buildings / terrain / bus / traffic)
+       *   bins <postcode>    -> UK household collection schedule
+       *   open <site>        -> opens the site directly (e.g. open bloxd.io)
+       *   search <terms>     -> Bing search results
+       * ------------------------------------------------------------------ */
+
+      const $ = (sel) => document.querySelector(sel);
+      const stream = $("#stream");
+      const threadsEl = $("#threads");
+
+      /* ---------------- theme ---------------- */
+      const savedTheme = localStorage.getItem("rb-theme") || "dark";
+      document.documentElement.dataset.theme = savedTheme;
+      $("#theme").onclick = () => {
+        const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+        document.documentElement.dataset.theme = next;
+        localStorage.setItem("rb-theme", next);
+      };
+      $("#menu").onclick = () => $("#sidebar").classList.toggle("open");
+
+      /* ---------------- threads (localStorage) ---------------- */
+      let threads = JSON.parse(localStorage.getItem("rb-threads") || "[]");
+      let activeId = threads[0]?.id || null;
+
+      function saveThreads() {
+        localStorage.setItem("rb-threads", JSON.stringify(threads));
+      }
+      function active() {
+        return threads.find((t) => t.id === activeId);
+      }
+      function newThread() {
+        const thread = { id: String(Date.now()), title: "New conversation", messages: [] };
+        threads.unshift(thread);
+        activeId = thread.id;
+        saveThreads();
+        render();
+      }
+      $("#newChat").onclick = newThread;
+      if (!activeId) newThread();
+
+      function renderThreads() {
+        threadsEl.innerHTML = "";
+        threads.forEach((thread) => {
+          const button = document.createElement("button");
+          button.className = "thread" + (thread.id === activeId ? " active" : "");
+          button.textContent = thread.title;
+          button.onclick = () => {
+            activeId = thread.id;
+            render();
+          };
+          threadsEl.append(button);
+        });
+      }
+
+      /* ---------------- composer placement ---------------- */
+      function mountComposer(empty) {
+        const node = document.importNode($("#composerTpl").content, true);
+        const host = empty ? $("#topComposerSlot") : $("#bottomComposerSlot");
+        (empty ? $("#topComposerSlot") : $("#bottomComposerSlot")).replaceChildren(node);
+        const input = host.querySelector("#input");
+        host.querySelector("#send").onclick = () => submit(input.value);
+        host.querySelector("#locate").onclick = useMyLocation;
+        input.onkeydown = (event) => {
+          if (event.key === "Enter" && !event.shiftKey) {
+            event.preventDefault();
+            submit(input.value);
+          }
+        };
+        input.focus();
+      }
+
+      /* ---------------- rendering ---------------- */
+      function render() {
+        renderThreads();
+        const thread = active();
+        $("#title").textContent = thread.title;
+        const empty = thread.messages.length === 0;
+        stream.innerHTML = "";
+        if (empty) {
+          stream.append($("#empty") || document.createElement("div"));
+        }
+        if (empty) {
+          $("#bottomComposerSlot").replaceChildren();
+          mountComposer(true);
+          document.querySelectorAll(".chips button").forEach((chip) => {
+            chip.onclick = () => submit(chip.dataset.prompt);
+          });
+        } else {
+          $("#topComposerSlot")?.replaceChildren();
+          thread.messages.forEach((message, index) => {
+            stream.append(bubble(message, index === lastUserIndex(thread)));
+          });
+          mountComposer(false);
+          stream.scrollTop = stream.scrollHeight;
+        }
+      }
+
+      function lastUserIndex(thread) {
+        for (let i = thread.messages.length - 1; i >= 0; i--) {
+          if (thread.messages[i].role === "user") return i;
+        }
+        return -1;
+      }
+
+      function bubble(message, editable) {
+        const wrap = document.createElement("div");
+        const element = document.createElement("div");
+        element.className = "msg " + (message.role === "user" ? "user" : "bot");
+
+        if (message.role === "assistant") {
+          message.text.split(/(\s+)/).forEach((chunk, index) => {
+            if (!chunk.trim()) return element.append(chunk);
+            const span = document.createElement("span");
+            span.className = "word";
+            span.style.animationDelay = index * 12 + "ms";
+            span.textContent = chunk;
+            element.append(span, " ");
+          });
+        } else {
+          element.textContent = message.text;
+        }
+        wrap.append(element);
+
+        const links = extractLinks(message.text);
+        if (message.role === "assistant" && links.length) {
+          const box = document.createElement("div");
+          box.className = "resources";
+          links.forEach((link) => {
+            const anchor = document.createElement("a");
+            anchor.className = "resource";
+            anchor.href = link.url;
+            anchor.target = "_blank";
+            anchor.rel = "noreferrer";
+            anchor.innerHTML =
+              '<img alt="" src="https://www.google.com/s2/favicons?sz=64&domain=' +
+              link.host +
+              '"><span>' +
+              link.name +
+              "</span>";
+            box.append(anchor);
+          });
+          wrap.append(box);
+        }
+
+        /* edit + resend, only for the most recent user message */
+        if (editable) {
+          const edit = document.createElement("button");
+          edit.textContent = "Edit";
+          edit.style.cssText = "float:right;margin-top:6px;font-size:12px;padding:4px 10px";
+          edit.onclick = () => {
+            const next = prompt("Edit your message", message.text);
+            if (next == null || !next.trim()) return;
+            const thread = active();
+            thread.messages = thread.messages.slice(0, thread.messages.indexOf(message));
+            saveThreads();
+            submit(next);
+          };
+          wrap.append(edit);
+        }
+        return wrap;
+      }
+
+      function extractLinks(text) {
+        const out = new Map();
+        (text.match(/https?:\/\/[^\s<>)"']+/g) || []).forEach((raw) => {
+          const url = raw.replace(/[.,;:]+$/, "");
+          try {
+            const host = new URL(url).hostname.replace(/^www\./, "");
+            const base = host.split(".")[0];
+            out.set(url, { url, host, name: base[0].toUpperCase() + base.slice(1) });
+          } catch (error) {
+            /* ignore */
+          }
+        });
+        return [...out.values()].slice(0, 8);
+      }
+
+      /* ---------------- conversation logic ---------------- */
+      function push(role, text) {
+        const thread = active();
+        thread.messages.push({ role, text });
+        if (thread.title === "New conversation" && role === "user") {
+          thread.title = text.slice(0, 40);
+        }
+        saveThreads();
+        render();
+      }
+
+      async function submit(raw) {
+        const text = (raw || "").trim();
+        if (!text) return;
+        push("user", text);
+        const reply = await handle(text);
+        push("assistant", reply);
+      }
+
+      async function handle(text) {
+        const lower = text.toLowerCase();
+
+        const bins = text.match(/\b([A-Z]{1,2}\d{1,2}[A-Z]?)\s*(\d[A-Z]{2})\b/i);
+        if (lower.includes("bin") || lower.includes("collection") || lower.includes("rubbish")) {
+          if (!bins) return "Which postcode should I check? e.g. `bins BS1 5TR`.";
+          const postcode = (bins[1] + " " + bins[2]).toUpperCase();
+          const summary = await binCollections(postcode);
+          showBins(postcode, summary);
+          return (
+            "Here are the collections for **" + postcode + "** — full schedule is in the panel."
+          );
+        }
+
+        if (lower.startsWith("open ") || /^[\w-]+\.[a-z]{2,}/i.test(text)) {
+          const site = text.replace(/^open\s+/i, "").trim();
+          const url = /^https?:\/\//i.test(site) ? site : "https://" + site;
+          window.open(url, "_blank", "noopener");
+          return "Opened " + url + " in a new tab.";
+        }
+
+        if (
+          lower.startsWith("search ") ||
+          lower.startsWith("find ") ||
+          lower.includes("research")
+        ) {
+          const terms = text.replace(/^(search|find|research)\s+/i, "");
+          const url = "https://www.bing.com/search?q=" + encodeURIComponent(terms);
+          window.open(url, "_blank", "noopener");
+          return "Searching Bing for “" + terms + "”: " + url;
+        }
+
+        const place = text.replace(/^(map|show me a map of|where is)\s+/i, "");
+        const point = await geocode(place);
+        if (!point) return "I couldn't find “" + place + "”. Try a fuller address or postcode.";
+        showMap(point);
+        return (
+          "Showing a 3D map of **" +
+          point.label +
+          "**. Use the panel buttons for terrain, bus routes and traffic."
+        );
+      }
+
+      async function geocode(query) {
+        const res = await fetch(
+          "https://nominatim.openstreetmap.org/search?format=json&limit=1&q=" +
+            encodeURIComponent(query),
+        );
+        const rows = await res.json();
+        if (!rows[0]) return null;
+        return { lat: +rows[0].lat, lon: +rows[0].lon, label: rows[0].display_name };
+      }
+
+      async function binCollections(postcode) {
+        try {
+          const res = await fetch("https://home-bin-hero.lovable.app/mcp", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Accept: "application/json" },
+            body: JSON.stringify({
+              jsonrpc: "2.0",
+              id: 1,
+              method: "tools/call",
+              params: { name: "get_bin_collections", arguments: { postcode } },
+            }),
+          });
+          const json = await res.json();
+          const parts = json.result?.content || [];
+          return (
+            parts
+              .map((part) => part.text || "")
+              .join("\n")
+              .trim() || "No data returned."
+          );
+        } catch (error) {
+          return "Could not reach the collections service: " + error.message;
+        }
+      }
+
+      function useMyLocation() {
+        if (!navigator.geolocation) return alert("This browser can't share your location.");
+        navigator.geolocation.getCurrentPosition(
+          async ({ coords }) => {
+            const res = await fetch(
+              "https://nominatim.openstreetmap.org/reverse?format=json&lat=" +
+                coords.latitude +
+                "&lon=" +
+                coords.longitude,
+            );
+            const json = await res.json();
+            submit("map " + (json.address?.postcode || json.display_name));
+          },
+          () => alert("Location permission denied."),
+        );
+      }
+
+      /* ---------------- 3D map ---------------- */
+      let map = null;
+      const layerState = { buildings: true, terrain: false, bus: false, traffic: false };
+      let busLoaded = false;
+      let centre = { lat: 51.4545, lon: -2.5879 };
+
+      function showBins(postcode, summary) {
+        $("#panelTitle").textContent = "Collections · " + postcode;
+        $("#map").hidden = true;
+        document.querySelector(".layers").hidden = true;
+        const bins = $("#bins");
+        bins.hidden = false;
+        bins.textContent = summary;
+      }
+
+      function showMap(point) {
+        centre = point;
+        $("#panelTitle").textContent = point.label;
+        $("#bins").hidden = true;
+        $("#map").hidden = false;
+        document.querySelector(".layers").hidden = false;
+        busLoaded = false;
+        if (!map) return initMap();
+        map.jumpTo({ center: [point.lon, point.lat], zoom: 15.5, pitch: 62, bearing: -22 });
+        new maplibregl.Marker({ color: "#22b8a6" }).setLngLat([point.lon, point.lat]).addTo(map);
+        applyLayers();
+      }
+
+      function initMap() {
+        map = new maplibregl.Map({
+          container: "map",
+          style: "https://tiles.openfreemap.org/styles/liberty",
+          center: [centre.lon, centre.lat],
+          zoom: 15.5,
+          pitch: 62,
+          bearing: -22,
+          canvasContextAttributes: { antialias: true },
+        });
+        map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "top-right");
+        new maplibregl.Marker({ color: "#22b8a6" }).setLngLat([centre.lon, centre.lat]).addTo(map);
+
+        map.on("load", () => {
+          map.addLayer({
+            id: "rb-buildings",
+            type: "fill-extrusion",
+            source: "openmaptiles",
+            "source-layer": "building",
+            minzoom: 13,
+            paint: {
+              "fill-extrusion-color": "#9aa6b8",
+              "fill-extrusion-height": ["coalesce", ["get", "render_height"], 8],
+              "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], 0],
+              "fill-extrusion-opacity": 0.92,
+            },
+          });
+          map.addSource("rb-dem", {
+            type: "raster-dem",
+            tiles: ["https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"],
+            encoding: "terrarium",
+            tileSize: 256,
+            maxzoom: 13,
+          });
+          map.addLayer({
+            id: "rb-traffic",
+            type: "line",
+            source: "openmaptiles",
+            "source-layer": "transportation",
+            filter: [
+              "in",
+              ["get", "class"],
+              ["literal", ["motorway", "trunk", "primary", "secondary"]],
+            ],
+            layout: { "line-cap": "round", visibility: "none" },
+            paint: {
+              "line-color": [
+                "match",
+                ["get", "class"],
+                "motorway",
+                "#ef4444",
+                "trunk",
+                "#f97316",
+                "primary",
+                "#f59e0b",
+                "#eab308",
+              ],
+              "line-width": ["interpolate", ["linear"], ["zoom"], 10, 1.5, 16, 7],
+            },
+          });
+          map.addSource("rb-bus", { type: "geojson", data: emptyFc() });
+          map.addLayer({
+            id: "rb-bus-lines",
+            type: "line",
+            source: "rb-bus",
+            layout: { "line-cap": "round", visibility: "none" },
+            paint: { "line-color": "#2563eb", "line-width": 3, "line-opacity": 0.9 },
+          });
+          applyLayers();
+        });
+      }
+
+      const emptyFc = () => ({ type: "FeatureCollection", features: [] });
+
+      function applyLayers() {
+        if (!map || !map.getLayer("rb-buildings")) return;
+        map.setLayoutProperty(
+          "rb-buildings",
+          "visibility",
+          layerState.buildings ? "visible" : "none",
+        );
+        map.setLayoutProperty("rb-traffic", "visibility", layerState.traffic ? "visible" : "none");
+        map.setLayoutProperty("rb-bus-lines", "visibility", layerState.bus ? "visible" : "none");
+        map.setTerrain(layerState.terrain ? { source: "rb-dem", exaggeration: 1.4 } : null);
+        if (layerState.bus && !busLoaded) loadBusRoutes();
+      }
+
+      async function loadBusRoutes() {
+        busLoaded = true;
+        const query =
+          "[out:json][timeout:25];way(around:2500," +
+          centre.lat +
+          "," +
+          centre.lon +
+          ')["route"="bus"];out geom;relation(around:2500,' +
+          centre.lat +
+          "," +
+          centre.lon +
+          ')["route"="bus"];out geom;';
+        try {
+          const res = await fetch("https://overpass-api.de/api/interpreter", {
+            method: "POST",
+            body: query,
+          });
+          const json = await res.json();
+          const features = [];
+          (json.elements || []).forEach((element) => {
+            const geometries = element.geometry
+              ? [element.geometry]
+              : (element.members || []).map((member) => member.geometry).filter(Boolean);
+            geometries.forEach((geometry) => {
+              if (geometry.length < 2) return;
+              features.push({
+                type: "Feature",
+                properties: {},
+                geometry: {
+                  type: "LineString",
+                  coordinates: geometry.map((point) => [point.lon, point.lat]),
+                },
+              });
+            });
+          });
+          map.getSource("rb-bus").setData({ type: "FeatureCollection", features });
+        } catch (error) {
+          busLoaded = false;
+        }
+      }
+
+      document.querySelectorAll(".layers button").forEach((button) => {
+        button.onclick = () => {
+          const key = button.dataset.layer;
+          layerState[key] = !layerState[key];
+          button.setAttribute("aria-pressed", String(layerState[key]));
+          applyLayers();
+        };
+      });
+
+      render();
+      initMap();
+    </script>
+  </body>
+</html>

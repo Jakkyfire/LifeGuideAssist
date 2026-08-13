@@ -1,0 +1,6 @@
+{
+  "name": "Life Guide Assistant",
+  "description": "Resource Bot with 3D map, bus and traffic layers, Bing search previews and UK bin collection lookups.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
